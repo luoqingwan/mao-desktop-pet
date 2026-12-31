@@ -6,7 +6,7 @@
 
 | 温湿度播报 | 右键菜单 | 设置面板 |
 |---|---|---|
-| ![温湿度播报](screenshots/env.jpg) | ![右键菜单](screenshots/menu.jpg) | ![设置面板](screenshots/settings.jpg) |
+| ![温湿度播报](screenshots/env.jpg?v=2) | ![右键菜单](screenshots/menu.jpg?v=2) | ![设置面板](screenshots/settings.jpg?v=2) |
 
 ## 功能
 

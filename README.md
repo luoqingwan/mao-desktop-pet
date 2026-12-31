@@ -4,6 +4,10 @@
 
 > 源码公开，禁止商用。许可见 [LICENSE](LICENSE)（PolyForm Noncommercial 1.0.0）。
 
+| 温湿度播报 | 右键菜单 | 设置面板 |
+|---|---|---|
+| ![温湿度播报](screenshots/env.jpg) | ![右键菜单](screenshots/menu.jpg) | ![设置面板](screenshots/settings.jpg) |
+
 ## 功能
 
 - **聊天**：本地 Ollama 大模型（qwen3:4b），结构化长期记忆，按语气换表情

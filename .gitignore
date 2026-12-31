@@ -1,0 +1,16 @@
+node_modules/
+model/
+lib/
+piper/
+voices/
+song-cache/
+releases/
+netease-cookie.txt
+bili-cookie.txt
+mao-memory.json
+mao-env.json
+mao-env-bridge.log
+mao-video.log
+mao-cmd-*.txt
+*.mp3
+__pycache__/

@@ -1,0 +1,12 @@
+{
+  "name": "mao-desktop-pet",
+  "version": "2.1.2",
+  "description": "虹色猫 Mao 桌面宠物",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

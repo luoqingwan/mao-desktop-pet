@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>虹色猫 Mao</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+    background:transparent; user-select:none; }
+  #stage { position:absolute; inset:0; }
+  #fx { position:absolute; inset:0; z-index:3; pointer-events:none; }
+  #bubble { position:absolute; left:210px; top:20px; transform:translate(-50%,-100%); width:max-content; max-width:340px; word-break:break-all; line-height:1.45;
+    max-width:320px; background:linear-gradient(#fffafd,#ffeef4);
+    border:2px solid #ff8fab; border-radius:16px; padding:8px 14px;
+    color:#5b2a3a; font-size:14px; font-weight:bold; text-align:center;
+    opacity:0; transition:opacity .3s; pointer-events:none; z-index:5;
+    font-family:"Microsoft YaHei", sans-serif; }
+  #bubble.show { opacity:1; }
+  #songPick {
+    position: fixed; left: 210px; transform: translateX(-50%);
+    top: 360px; width: 300px; max-width: 92vw;
+    background: rgba(255, 250, 252, 0.97);
+    border: 2px solid #f3b8cd; border-radius: 16px;
+    padding: 8px; z-index: 60;
+    box-shadow: 0 6px 24px rgba(200, 100, 140, 0.25);
+    font-family: "Microsoft YaHei", sans-serif;
+  }
+  #songPick .pickTitle { font-size: 13px; color: #c2185b; padding: 4px 8px; font-weight: bold; }
+  #songPick button {
+    display: block; width: 100%; text-align: left;
+    background: transparent; border: none; cursor: pointer;
+    padding: 7px 8px; border-radius: 10px;
+    font-size: 13px; color: #5a3a44; font-family: inherit;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #songPick button:hover { background: #ffe3ee; }
+  #pickTip {
+    position: fixed; width: 300px; max-width: 92vw; transform: translateX(-50%);
+    background: rgba(60, 35, 45, 0.95); color: #fff; border-radius: 12px;
+    padding: 8px 10px; z-index: 61; font-size: 12px; line-height: 1.5;
+    font-family: "Microsoft YaHei", sans-serif; pointer-events: none;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.3); word-break: break-all; white-space: pre-line;
+  }
+  #bar { position:absolute; left:210px; transform:translate(-50%, calc(-100% + 24px));
+    display:flex; width:240px; z-index:6; opacity:0;
+    pointer-events:none; transition:all .3s cubic-bezier(.2,.9,.3,1.15); }
+  #bar.show { transform:translate(-50%, -100%); opacity:1; pointer-events:auto; }
+  #input { flex:1; border:1px solid #ffb3c6; border-radius:12px;
+    padding:9px 12px; font-size:14px; outline:none; resize:none;
+    background:rgba(255,255,255,.96); line-height:1.4; max-height:96px;
+    font-family:"Microsoft YaHei", sans-serif; }
+  #send { border:none; border-radius:12px; padding:9px 16px; background:#ff8fab;
+    color:#fff; font-weight:bold; cursor:pointer; font-size:14px; }
+  #ctx { position:absolute; z-index:9; min-width:150px; padding:6px; max-height:560px; overflow-y:auto;
+    background:rgba(255,247,250,.97); border:1px solid #ffb3c6;
+    border-radius:14px; box-shadow:0 8px 24px rgba(160,90,120,.28);
+    opacity:0; pointer-events:none; transform:scale(.92);
+    transition:all .16s ease; transform-origin:top left; }
+  #ctx.show { opacity:1; pointer-events:auto; transform:scale(1); }
+  #ctx button { display:block; width:100%; text-align:left; border:none;
+    background:transparent; color:#5b2a3a; border-radius:9px;
+    padding:6px 12px; cursor:pointer; font-size:13px;
+    font-family:"Microsoft YaHei", sans-serif; }
+  #ctx button:hover { background:#ffe0ea; }
+  .heart { position:absolute; color:#ff6b9d; font-size:20px; z-index:4;
+    pointer-events:none; animation:floatUp 1.6s ease-out forwards; }
+  @keyframes floatUp {
+    0% { transform:translateY(0) scale(.6); opacity:0; }
+    20% { opacity:1; }
+    100% { transform:translateY(-90px) scale(1.2); opacity:0; }
+  }
+  #settings {
+    position: fixed; left: 176px;
+    top: 300px; width: 232px; max-width: 92vw;
+    background: rgba(255, 250, 252, 0.97);
+    border: 2px solid #f3b8cd; border-radius: 16px;
+    padding: 10px 12px; z-index: 60;
+    box-shadow: 0 6px 24px rgba(200, 100, 140, 0.25);
+    font-family: "Microsoft YaHei", sans-serif; color: #5b2a3a;
+  }
+  #settings .setHead { display:flex; justify-content:space-between; align-items:center;
+    font-size:14px; font-weight:bold; color:#c2185b; padding:2px 2px 6px; }
+  #settings .setClose { border:none; background:transparent; cursor:pointer;
+    font-size:16px; color:#c2185b; padding:0 4px; }
+  #settings .setSec { font-size:12px; color:#a06a7d; margin:8px 2px 4px; }
+  #settings .setModels { display:flex; flex-wrap:wrap; gap:6px; }
+  #settings .setModels button { border:1px solid #ffb3c6; background:#fff;
+    border-radius:999px; padding:4px 10px; font-size:12px; cursor:pointer;
+    color:#5b2a3a; font-family:inherit; }
+  #settings .setModels button.on { background:#ff8fab; color:#fff; border-color:#ff8fab; }
+  #settings .setRow { display:flex; justify-content:space-between; align-items:center;
+    width:100%; border:none; background:transparent; cursor:pointer;
+    padding:7px 2px; font-size:13px; color:#5b2a3a; font-family:inherit; text-align:left; }
+  #settings .sw { width:38px; height:21px; border-radius:999px; background:#e8ccd6;
+    position:relative; flex:none; transition:background .2s; }
+  #settings .sw::after { content:''; position:absolute; top:2px; left:2px;
+    width:17px; height:17px; border-radius:50%; background:#fff; transition:left .2s; }
+  #settings .sw.on { background:#ff8fab; }
+  #settings .sw.on::after { left:19px; }
+  #settings input[type=range] { width:100%; accent-color:#ff8fab; }
+  #settings .setFoot { font-size:11px; color:#b58a99; text-align:center; margin-top:8px; }
+  body.custom-cursor, body.custom-cursor button, body.custom-cursor input[type=range] {
+    cursor: var(--mao-cursor), auto !important; }
+  body.custom-cursor textarea { cursor: text !important; }
+  #loading { position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; color:#5b2a3a; font-size:15px;
+    font-family:"Microsoft YaHei", sans-serif; }
+</style>
+<script src="lib/live2dcubismcore.min.js"></script>
+<script src="lib/pixi.min.js"></script>
+<script src="lib/cubism4.min.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<canvas id="fx" width="420" height="600"></canvas>
+<div id="loading">正在召唤虹色猫…</div>
+<div id="bubble"></div>
+<div id="songPick" style="display:none"></div>
+<div id="bar">
+  <textarea id="input" rows="1" placeholder="跟 Mao 说点什么…（回车发送）"></textarea>
+</div>
+<div id="ctx">
+  <button id="ctxChat">💬 和她聊天</button>
+  <button id="ctxInteractMenu">🤲 互动 ▸</button>
+  <div id="ctxInteract" style="display:none">
+    <button id="ctxMotion">　✨ 做个动作</button>
+    <button id="ctxFeed">　🍰 喂她吃蛋糕</button>
+    <button id="ctxAff">　💗 查看好感度</button>
+    <button id="ctxMem">　🧠 她记得的事</button>
+    <button id="ctxEnv" style="display:none">　🌡️ 室内温湿度</button>
+  </div>
+  <button id="ctxSong">🎵 点歌</button>
+  <button id="ctxVideo">📺 看视频</button>
+  <button id="ctxPauseSong" style="display:none">⏸ 暂停</button>
+  <button id="ctxStopSong" style="display:none">⏹ 停止播放</button>
+  <button id="ctxSettings">⚙️ 设置</button>
+  <button id="ctxQuit">👋 让她休息（退出）</button>
+</div>
+<div id="settings" style="display:none">
+  <div class="setHead"><span>⚙️ 设置</span><button class="setClose" id="setClose">✕</button></div>
+  <div class="setSec">形象</div>
+  <div class="setModels" id="setModels"></div>
+  <div class="setSec">大小 <span id="setZoomVal"></span></div>
+  <input type="range" id="setZoom" min="0.35" max="1" step="0.01">
+  <div class="setSec">鼠标指针</div>
+  <div class="setModels" id="setCursors"></div>
+  <div class="setSec">特效</div>
+  <div class="setModels" id="setFx"></div>
+  <div class="setSec">开关</div>
+  <button class="setRow" id="setVoice"><span>🔊 语音</span><span class="sw"></span></button>
+  <button class="setRow" id="setWalk"><span>🚶 散步</span><span class="sw"></span></button>
+  <button class="setRow" id="setSway"><span>💃 摇摆模式</span><span class="sw"></span></button>
+  <div class="setSec">账号</div>
+  <button class="setRow" id="setNcmLogin"><span>🔑 登录网易云</span><span>›</span></button>
+  <button class="setRow" id="setBiliLogin"><span>🔑 登录B站</span><span>›</span></button>
+  <div class="setFoot" id="setVer"></div>
+</div>
+<script>
+const { ipcRenderer } = require('electron');
+const MAO_VERSION = 'v2.1.2'; // 2026-12-30 修散步闲置计时
+const MODELS = {
+  Mao: { name:'虹色猫 Mao', url:'model/Mao/Mao.model3.json', lip:'ParamA',
+    exp:['exp_01','exp_04','exp_05','exp_06','exp_07','exp_08'], sleep:'exp_02' },
+  Hiyori: { name:'桃濑日和', url:'model/Hiyori/Hiyori.model3.json', lip:'ParamMouthOpenY', exp:[] },
+  Haru: { name:'春 Haru', url:'model/Haru/Haru.model3.json', lip:'ParamMouthOpenY',
+    exp:['F01','F02','F03','F04','F05','F06','F07','F08'] },
+  Rice: { name:'Rice', url:'model/Rice/Rice.model3.json', lip:'ParamMouthOpenY', exp:[], hitOffset:110 },
+  Wanko: { name:'碗中小年糕', url:'model/Wanko/Wanko.model3.json', lip:'PARAM_MOUTH_OPEN_Y', exp:[] }
+};
+let curKey = 'Mao';
+let hitOffsetX = 0; // 当前模型人物中心相对窗口中心的偏移（Rice 等画布偏移模型用）
+
+let model = null;
+let lastInteract = Date.now(), lastIdleAction = 0;
+// 好感度存档（localStorage，关机不丢）
+const save = JSON.parse(localStorage.getItem('mao-save') || '{"aff":0}');
+if (!save.memories) save.memories = [];
+if (!save.zooms) save.zooms = {};
+curKey = MODELS[save.model] ? save.model : 'Mao';
+function persist() { localStorage.setItem('mao-save', JSON.stringify(save)); }
+// 结构化记忆（v1.7.2）：mao-memory.json，每条带分类/重要度/时间；聊天时按相关性挑 8 条喂模型
+const memFs = require('fs'); const memPath = require('path');
+const MEM_FILE = memPath.join(memPath.dirname(decodeURIComponent(location.pathname.replace(/^\//, ''))), 'mao-memory.json');
+let memStore = { version: 1, memories: [] };
+function memCat(t) {
+  if (/游戏|PUBG|Steam|DNF|绝地|打枪|电竞/i.test(t)) return '游戏';
+  if (/歌|音乐|唱|听|歌手|乐队/.test(t)) return '音乐';
+  if (/吃|喝|饭|菜|咖啡|茶|酒|辣|甜/.test(t)) return '饮食';
+  if (/妻|老婆|猫|狗|爸|妈|家人|孩子|俏俏/.test(t)) return '家人宠物';
+  if (/工作|上班|房贷|钱|住|家在|城市|生日|名字|叫/.test(t)) return '生活';
+  if (/喜欢|讨厌|爱|怕|习惯|经常|每天/.test(t)) return '喜好习惯';
+  return '其他';
+}
+function memImp(t) { return /名字|生日|妻|老婆|家人|房贷/.test(t) ? 3 : 2; }
+function saveMem() {
+  try {
+    const tmp = MEM_FILE + '.tmp';
+    memFs.writeFileSync(tmp, JSON.stringify(memStore, null, 2), 'utf8');
+    memFs.renameSync(tmp, MEM_FILE);
+    save.memories = memStore.memories.slice(-30).map(m => m.text); // 镜像回 localStorage，旧版回滚不丢
+    persist();
+  } catch (e) {}
+}
+(function loadMem() {
+  try {
+    const d = JSON.parse(memFs.readFileSync(MEM_FILE, 'utf8'));
+    if (d && Array.isArray(d.memories)) {
+      memStore = d;
+      let fixed = false;
+      for (const m of memStore.memories)
+        if (m.text === '张杰喜欢唱歌') { m.text = '他喜欢听张杰的歌'; fixed = true; }
+      const before = memStore.memories.length;
+      memStore.memories = memStore.memories.filter(m => m.text !== '平凡之路');
+      if (fixed || memStore.memories.length !== before) saveMem();
+      return;
+    }
+  } catch (e) {}
+  // 首次：从旧 localStorage 数组迁移
+  memStore.memories = (save.memories || []).map((t, i) => ({
+    id: 'm' + (Date.now() + i), text: t, cat: memCat(t), imp: memImp(t), ts: Date.now(), hits: 0
+  }));
+  saveMem();
+})();
+function addMemory(text) {
+  const norm = text.replace(/[\s，。；、]/g, '');
+  const dup = memStore.memories.find(m => m.text.replace(/[\s，。；、]/g, '') === norm);
+  if (dup) { dup.ts = Date.now(); saveMem(); return; }
+  memStore.memories.push({ id: 'm' + Date.now(), text, cat: memCat(text), imp: memImp(text), ts: Date.now(), hits: 0 });
+  if (memStore.memories.length > 300) {
+    memStore.memories.sort((a, b) => (a.imp - b.imp) || (a.ts - b.ts));
+    memStore.memories = memStore.memories.slice(-300);
+  }
+  saveMem();
+}
+function pickMemories(msg) {
+  const grams = new Set();
+  const clean = msg.replace(/[^一-鿿a-zA-Z0-9]/g, '');
+  for (let i = 0; i < clean.length - 1; i++) grams.add(clean.slice(i, i + 2));
+  const now = Date.now();
+  const scored = memStore.memories.map(m => {
+    let score = m.imp * 2 + Math.min(m.hits, 10) * 0.2;
+    score += Math.max(0, 3 - (now - m.ts) / 86400000 / 30); // 近 90 天渐衰
+    let overlap = 0;
+    for (const g of grams) if (m.text.includes(g)) overlap++;
+    score += overlap * 4;
+    if (m.cat !== '其他' && msg.includes(m.cat)) score += 3;
+    return { m, score, overlap };
+  }).sort((a, b) => b.score - a.score);
+  const picked = scored.slice(0, 8);
+  let changed = false;
+  for (const p of picked) if (p.overlap > 0) { p.m.hits++; changed = true; }
+  if (changed) saveMem();
+  return picked.map(p => p.m.text);
+}
+
+const LEVELS = [[0,'初识'],[30,'熟悉'],[80,'亲近'],[160,'信赖'],[300,'心意相通']];
+function levelOf(aff) {
+  let lv = LEVELS[0];
+  for (const l of LEVELS) if (aff >= l[0]) lv = l;
+  return lv;
+}
+function addAff(n) {
+  const before = levelOf(save.aff)[1];
+  save.aff += n;
+  persist();
+  const after = levelOf(save.aff)[1];
+  if (after !== before && model) {
+    model.motion('TapBody');
+    happyExpression();
+    say('我们好像更亲近了呢，现在是「' + after + '」啦。', 5);
+    for (let i = 0; i < 8; i++)
+      setTimeout(() => spawnHeart(210 + hitOffsetX * zoom, 160), i * 150);
+  }
+}
+let sleeping = false;
+let walkOn = save.walk !== false, walking = false, walkDir = 1, walkLeft = 0, walkPhase = 0, walkRestUntil = 0, walkAcc = 0;
+function wakeUp() {
+  if (!sleeping) return;
+  sleeping = false;
+  try { model.internalModel.expressionManager.resetExpression(); } catch (e) {}
+  say('唔……你来啦。', 3);
+}
+const bubble = document.getElementById('bubble');
+const songPickEl = document.getElementById('songPick');
+let bubbleTimer = null;
+let voiceOn = save.voice !== false;
+let lipValue = 0;
+let currentAudio = null;
+async function speak(text) {
+  if (!voiceOn || !text || text.includes('我想想')) return;
+  try {
+    const { spawn } = require('child_process');
+    const path = require('path');
+    const os = require('os');
+    const fs = require('fs');
+    const dir = path.dirname(decodeURIComponent(
+      location.pathname.replace(/^\//, '')))
+      .replace('app.asar', 'app.asar.unpacked');
+    const modelPath = path.join(dir, 'voices', 'zh_CN-huayan-medium.onnx');
+    const wavPath = path.join(os.tmpdir(), 'mao-tts.wav');
+    let edgeOk = false;
+    try {
+      await new Promise((resolve, reject) => {
+        const proc = spawn('pythonw',
+          ['-m', 'edge_tts', '--voice', 'zh-CN-XiaoyiNeural',
+           '--rate=-10%', '--text', text, '--write-media', wavPath],
+          { windowsHide: true });
+        const timer = setTimeout(() => { proc.kill(); reject('timeout'); }, 8000);
+        proc.on('close', (code) => { clearTimeout(timer);
+          code === 0 ? resolve() : reject(code); });
+        proc.on('error', (e) => { clearTimeout(timer); reject(e); });
+      });
+      edgeOk = fs.existsSync(wavPath) && fs.statSync(wavPath).size > 1000;
+    } catch (e) {}
+    if (!edgeOk) await new Promise((resolve, reject) => {
+      const piperExe = path.join(dir, 'piper', 'piper.exe');
+      const useExe = fs.existsSync(piperExe);
+      const proc = spawn(useExe ? piperExe
+          : 'python',
+        useExe ? ['--model', modelPath,
+         '--output-file', wavPath, '--length-scale', '1.08',
+         '--noise-scale', '0.85', '--noise-w', '0.9']
+        : ['-m', 'piper', '--model', modelPath,
+         '--output_file', wavPath, '--length_scale', '1.08',
+         '--noise_scale', '0.85', '--noise_w', '0.9'],
+        { windowsHide: true, cwd: path.join(dir, 'piper'),
+          env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' } });
+      proc.stdin.write(text);
+      proc.stdin.end();
+      proc.on('close', (code) => code === 0 ? resolve() : reject(code));
+      proc.on('error', reject);
+    });
+    const buf = fs.readFileSync(wavPath);
+    const blob = new Blob([buf], { type: 'audio/wav' });
+    if (currentAudio) { currentAudio.pause(); }
+    currentAudio = new Audio(URL.createObjectURL(blob));
+    const ctxA = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctxA.createMediaElementSource(currentAudio);
+    const analyser = ctxA.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser); analyser.connect(ctxA.destination);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const lip = () => {
+      if (!currentAudio || currentAudio.paused) { lipValue = 0; return; }
+      if (analyser) analyser.getByteFrequencyData(data);
+      const vol = data.reduce((a, b) => a + b, 0) / data.length / 70;
+      lipValue = Math.min(1, vol);
+      requestAnimationFrame(lip);
+    };
+    currentAudio.play();
+    lip();
+  } catch (e) { /* 合成失败静默 */ }
+}
+function say(text, secs) {
+  bubble.textContent = text;
+  bubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => bubble.classList.remove('show'),
+    Math.max(secs || 3, 10) * 1000);
+  speak(text).then(() => {
+    if (currentAudio) currentAudio.onended = () => {
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 800);
+    };
+  });
+}
+// 主动提醒先叮咚再出声，免得人声突然冒出来吓人（2026-12-29）
+let chimeCtx = null;
+function playChime() {
+  try {
+    if (!chimeCtx) chimeCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (chimeCtx.state === 'suspended') chimeCtx.resume();
+    const t0 = chimeCtx.currentTime;
+    [[659.25, 0], [523.25, 0.35]].forEach(([freq, delay]) => {
+      const osc = chimeCtx.createOscillator();
+      const gain = chimeCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, t0 + delay);
+      gain.gain.linearRampToValueAtTime(0.12, t0 + delay + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.9);
+      osc.connect(gain); gain.connect(chimeCtx.destination);
+      osc.start(t0 + delay); osc.stop(t0 + delay + 1);
+    });
+  } catch (e) {}
+}
+function sayWithChime(text, secs) {
+  bubble.textContent = text;
+  bubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => bubble.classList.remove('show'),
+    Math.max(secs || 3, 10) * 1000);
+  playChime();
+  setTimeout(() => {
+    speak(text).then(() => {
+      if (currentAudio) currentAudio.onended = () => {
+        clearTimeout(bubbleTimer);
+        bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 800);
+      };
+    });
+  }, 1200);
+}
+function sayQuiet(text, secs) {
+  bubble.textContent = text;
+  bubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => bubble.classList.remove('show'), (secs || 5) * 1000);
+}
+function spawnHeart(x, y) {
+  const h = document.createElement('div');
+  h.className = 'heart';
+  h.textContent = '♥';
+  h.style.left = (x + (Math.random() * 60 - 30)) + 'px';
+  h.style.top = y + 'px';
+  document.body.appendChild(h);
+  setTimeout(() => h.remove(), 1700);
+}
+let expTimer = null;
+function setExpression(name) {
+  if (!model) return;
+  model.expression(name);
+  clearTimeout(expTimer);
+  expTimer = setTimeout(() => {
+    try { model.internalModel.expressionManager.resetExpression(); }
+    catch (e) {}
+  }, 3500);
+}
+function randomExpression() {
+  const pool = MODELS[curKey].exp;
+  if (pool.length) setExpression(pool[Math.floor(Math.random() * pool.length)]);
+}
+function happyExpression() {
+  const pool = MODELS[curKey].exp;
+  if (pool.length) setExpression(pool[0]);
+}
+let baseScale = 1;      // 适配窗口的基础缩放
+let zoom = save.zooms[curKey] || save.zoom || 1;
+let targetZoom = zoom;
+
+async function loadModel(key) {
+  const app = window.__pixiApp;
+  let m;
+  try { m = await PIXI.live2d.Live2DModel.from(MODELS[key].url); }
+  catch (e) { return false; }
+  if (model) { app.stage.removeChild(model); model.destroy(); }
+  model = m; curKey = key;
+  save.model = key; persist();
+  baseScale = 560 / model.height;
+  zoom = save.zooms[key] || 1; targetZoom = zoom;
+  model.anchor.set(0.5, 0.5);
+  model.x = 210; model.y = 300;
+  model.scale.set(baseScale * zoom);
+  app.stage.addChild(model);
+  hitOffsetX = MODELS[key].hitOffset || 0;
+  model.internalModel.on('beforeModelUpdate', () => {
+    try { model.internalModel.coreModel.setParameterValueById(MODELS[curKey].lip, lipValue); } catch (e) {}
+  });
+  return true;
+}
+async function switchModel(key) {
+  if (key === curKey) return;
+  const ok = await loadModel(key);
+  if (ok) { wakeUp(); say('我是' + MODELS[key].name + '，好看吗？', 4);
+    if (model) model.motion('TapBody'); }
+  else say('这个形象没换上，模型文件可能没放好。', 5);
+}
+(async () => {
+  const app = new PIXI.Application({
+    width: 420, height: 600, backgroundAlpha: 0, antialias: false,
+    resolution: 1, autoDensity: false
+  });
+  document.getElementById('stage').appendChild(app.view);
+  window.__pixiApp = app;
+  const ok = await loadModel(curKey);
+  if (!ok) { setTimeout(() => location.reload(), 1500); return; }
+  document.getElementById('loading').remove();
+
+  // 点身体：随机动作 + 随机表情；点头：换表情
+  const greetLv = levelOf(save.aff)[1];
+  const hourNow = new Date().getHours();
+  const period = hourNow < 6 ? '夜深了' : hourNow < 9 ? '早上好'
+    : hourNow < 12 ? '上午好' : hourNow < 14 ? '中午好'
+    : hourNow < 18 ? '下午好' : hourNow < 23 ? '晚上好' : '夜深了';
+  const greets = greetLv === '初识'
+    ? ['你好呀，我是虹色猫 Mao。']
+    : [period + '，你来啦。', period + '，今天也陪你。',
+       '嘿嘿，你来啦。', period + '，想我了没？',
+       '你来啦，我等你好久了。'];
+  say(greets[Math.floor(Math.random() * greets.length)], 4);
+
+  // 摸头：鼠标在她头顶区域来回移动累计距离，够了就害羞冒爱心
+  let rubDist = 0, lastX = null, rubCooldown = 0;
+  window.addEventListener('mousemove', (e) => {
+    const headY = 300 - 240 * zoom;
+    const inHead = Math.abs(e.clientX - (210 + hitOffsetX * zoom)) < 80 * zoom
+                && Math.abs(e.clientY - headY) < 70 * zoom;
+    if (inHead && lastX !== null) {
+      rubDist += Math.abs(e.clientX - lastX);
+      if (rubDist > 260 && Date.now() > rubCooldown) {
+        rubDist = 0;
+        rubCooldown = Date.now() + 4000;
+        lastInteract = Date.now();
+        wakeUp();
+        addAff(2);
+        happyExpression();
+        say(['嘿嘿，好舒服。', '再摸摸嘛。', '头发要乱啦……']
+          [Math.floor(Math.random() * 3)], 3);
+        for (let i = 0; i < 5; i++)
+          setTimeout(() => spawnHeart(210 + hitOffsetX * zoom, headY), i * 160);
+      }
+    } else if (!inHead) {
+      rubDist = Math.max(0, rubDist - 4);
+    }
+    lastX = e.clientX;
+  });
+
+  // 主动说话：整点报时 + 久坐提醒（白天）
+  let lastHour = new Date().getHours();
+  let sitStart = Date.now();
+  setInterval(() => {
+    const now = new Date();
+    const hour = now.getHours();
+    if (sleeping) return;
+    if (hour !== lastHour) {
+      lastHour = hour;
+      if (hour >= 8 && hour <= 22) {
+        sayWithChime('现在是 ' + hour + ' 点啦。', 4);
+        happyExpression();
+      }
+    }
+    if (Date.now() - sitStart > 50 * 60000 && hour >= 8 && hour <= 22) {
+      sitStart = Date.now();
+      sayWithChime('坐了很久了，起来活动活动、喝口水吧。', 6);
+      model.motion('TapBody');
+    }
+  }, 20000);
+
+  // 闲置小动作 + 深夜睡觉
+  setInterval(() => {
+    const hour = new Date().getHours();
+    const night = hour >= 23 || hour < 7;
+    if (night && !sleeping && Date.now() - lastInteract > 180000) {
+      sleeping = true;
+      if (MODELS[curKey].sleep) model.expression(MODELS[curKey].sleep);
+      say('好困……我先睡一会儿，晚安。', 5);
+      return;
+    }
+    if (sleeping) return;
+    if (Date.now() - lastInteract > 40000 && Date.now() - lastIdleAction > 40000) {
+      lastIdleAction = Date.now();
+      if (Math.random() < 0.5) randomExpression();
+      else model.motion('Idle');
+    }
+  }, 5000);
+  // 视线跟随鼠标
+  window.addEventListener('mousemove', (e) => {
+    model.focus(e.clientX, e.clientY);
+  });
+
+  // 平滑缩放：每帧向目标值靠近 18%，滚轮连滚也不跳
+  app.ticker.maxFPS = 30;
+  app.ticker.add(() => {
+    if (Math.abs(targetZoom - zoom) > 0.0005) {
+      zoom += (targetZoom - zoom) * 0.18;
+      if (model) model.scale.set(baseScale * zoom);
+    }
+    // 散步：闲置 5 分钟后蹦跳着挪动，转向翻转，走走停停
+    if (walkOn && !sleeping && !bar.classList.contains('show')
+        && Date.now() - lastInteract > 300000
+        && Date.now() > walkRestUntil) {
+      if (!walking) {
+        walking = true;
+        if (window.screenX > screen.availWidth - 520) walkDir = -1;
+        else if (window.screenX < 80) walkDir = 1;
+        else walkDir = Math.random() < 0.5 ? -1 : 1;
+        walkLeft = 200 + Math.random() * 300;
+      }
+      const step = 2.2;
+      ipcRenderer.send('drag-window', Math.round(walkDir * step), 0);
+      walkLeft -= step;
+      walkPhase += 0.16;
+      model.y = 300 - Math.abs(Math.sin(walkPhase)) * 14 * zoom;
+      model.rotation = Math.sin(walkPhase) * 0.045;
+      model.scale.x = baseScale * zoom * (walkDir > 0 ? 1 : -1);
+      if (walkLeft <= 0
+          || (walkDir < 0 && window.screenX < 10)
+          || (walkDir > 0 && window.screenX > screen.availWidth - 430)) {
+        walking = false;
+        model.y = 300; model.rotation = 0;
+        model.scale.x = baseScale * zoom;
+        walkRestUntil = Date.now() + 120000;
+      }
+    } else if (walking) {
+      walking = false;
+      model.y = 300; model.rotation = 0;
+      model.scale.x = baseScale * zoom;
+    }
+    // 听歌摇摆：自己播歌时跟音量晃
+    if (songAudio && !songAudio.paused && analyser && !walking) {
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(buf);
+      let sum = 0; for (let i = 2; i < 40; i++) sum += buf[i];
+      const raw = sum / 38 / 255;
+      const flux = Math.max(0, raw - prevLevel); prevLevel = raw;
+      smoothLevel += ((raw * 0.5 + flux * 3) - smoothLevel) * 0.35;
+      const level = save.swayMode ? Math.min(1, Math.pow(smoothLevel, 1.6) * 2.2) : Math.max(0.35, raw);
+      swayPhase += 0.08 + level * 0.12;
+      model.rotation = Math.sin(swayPhase) * (save.swayMode ? level * 0.14 : 0.02 + level * 0.06);
+      model.y = 300 - Math.abs(Math.sin(swayPhase * 2)) * level * (save.swayMode ? 36 : 18) * zoom;
+    } else if (swayPhase && !walking) { swayPhase = 0; model.rotation = 0; model.y = 300; }
+    // 气泡锚定在她头顶上方，随缩放实时跟随
+    bubble.style.top = Math.max(bubble.offsetHeight + 10, 300 - 285 * zoom) + 'px';
+    bubble.style.left = ((model ? model.x : 210) + hitOffsetX * zoom) + 'px';
+    bar.style.top = Math.min(592, 300 + 285 * zoom + 52) + 'px';
+    bar.style.left = ((model ? model.x : 210) + hitOffsetX * zoom) + 'px';
+    // 选歌面板跟人物锚定：水平跟中心走但钳制不出框，垂直随缩放贴膝盖下方
+    songPickEl.style.left = Math.max(164, Math.min(256, 210 + hitOffsetX * zoom)) + 'px';
+    songPickEl.style.top = Math.max(120, Math.min(300 + 60 * zoom, 592 - songPickEl.offsetHeight)) + 'px';
+    // 设置面板停靠一侧、人物让到另一侧；Mao 靠屏幕右边缘时面板改停左侧防截断
+    const setEl = document.getElementById('settings');
+    const setOpen = setEl.style.display !== 'none';
+    const dockLeft = window.screenX + 420 > screen.availWidth - 8;
+    if (model) model.x += ((setOpen ? (dockLeft ? 320 : 100) : 210) - model.x) * 0.18;
+    if (setOpen) {
+      setEl.style.left = dockLeft ? '12px' : '176px';
+      setEl.style.top = Math.max(8, Math.min(300 - setEl.offsetHeight / 2, 592 - setEl.offsetHeight)) + 'px';
+    }
+  });
+})();
+
+// 滚轮放大缩小（0.35 ~ 1 倍，最大也是全身）
+window.addEventListener('wheel', (e) => {
+  // 设置面板打开时滚轮不缩放，大小只用滑杆调，防误触
+  if (document.getElementById('settings').style.display !== 'none') return;
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+  targetZoom = Math.min(1, Math.max(0.35, targetZoom * factor));
+  save.zooms[curKey] = targetZoom; save.zoom = targetZoom;
+  persist();
+  syncZoomUI();
+}, { passive: false });
+
+// 按住拖动窗口（超过 14px 才算拖动）
+let dragging = null;
+window.addEventListener('mousedown', (e) => {
+  const pick = document.getElementById('songPick');
+  if (pick.style.display !== 'none' && !pick.contains(e.target)) pick.style.display = 'none';
+  if (e.target.closest('#ctx') || e.target.closest('#bar') || e.target.closest('#songPick') || e.target.closest('#settings')) return;
+  dragging = { x: e.screenX, y: e.screenY, startX: e.screenX,
+               startY: e.screenY, active: false };
+});
+window.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  if (!dragging.active) {
+    if (Math.abs(e.screenX - dragging.startX)
+        + Math.abs(e.screenY - dragging.startY) < 14) return;
+    dragging.active = true;
+    ipcRenderer.send('drag-start');
+    return;
+  }
+});
+window.addEventListener('mouseup', () => {
+  if (dragging && dragging.active) ipcRenderer.send('drag-end');
+  dragging = null;
+});
+
+// 聊天（本地大脑 Ollama qwen3:1.7b，强制 CPU）
+const bar = document.getElementById('bar');
+const history = [];
+let chatBusy = false;
+let barTimer = null;
+function armBarTimer() {
+  clearTimeout(barTimer);
+  barTimer = setTimeout(() => {
+    if (!document.getElementById('input').value.trim())
+      bar.classList.remove('show');
+  }, 30000);
+}
+function toggleChat(show) {
+  if (show && !songMode) document.getElementById('input').placeholder = '跟 Mao 说点什么…（回车发送）';
+  bar.classList.toggle('show', show);
+  if (show) { document.getElementById('input').focus(); armBarTimer(); }
+  else { clearTimeout(barTimer); songMode = false; }
+}
+window.addEventListener('dblclick', (e) => {
+  if (e.target.closest('#bar') || e.target.closest('#ctx')) return;
+  if (!bar.classList.contains('show')) songMode = false;
+  toggleChat(!bar.classList.contains('show'));
+});
+async function chat() {
+  const input = document.getElementById('input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  if (songMode || videoMode) {
+    const vm = videoMode;
+    songMode = false; videoMode = false;
+    input.value = '';
+    input.placeholder = '跟 Mao 说点什么…（回车发送）';
+    toggleChat(false);
+    if (vm) searchBiliVideo(msg); else playSong(msg);
+    return;
+  }
+  if (chatBusy) return;
+  input.value = '';
+  input.style.height = 'auto';
+  chatBusy = true;
+  lastInteract = Date.now();
+  say('嗯……我想想。', 20);
+  const messages = [
+    { role: 'system', content:
+      '你是虹色猫 Mao，住在用户 Windows 桌面上的小宠物，陪他聊天。' +
+      '性格开朗俏皮，说话自然，像真人随口聊天。每次回复 1 到 3 句、60 字以内，用中文。' +
+      '不知道就直说不知道，不要编造。' +
+      (memStore.memories.length
+        ? '你记得关于他的事：' + pickMemories(msg).join('；') +
+          '。聊天时自然地用上，不要生硬复述。' : '') },
+    ...history.slice(-8),
+    { role: 'user', content: msg }
+  ];
+  try {
+    const resp = await fetch('http://127.0.0.1:11434/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'qwen3:4b-instruct', messages, stream: false,
+        think: false, keep_alive: '10m',
+        options: { num_gpu: 0, num_ctx: 2048, num_predict: 140, temperature: 0.7 } })
+    });
+    const data = await resp.json();
+    const reply = (data.message && data.message.content || '').trim()
+      || '……刚才走神了，你再说一遍？';
+    addAff(2);
+    extractMemory(msg);
+    history.push({ role: 'user', content: msg },
+                 { role: 'assistant', content: reply });
+    say(reply, Math.min(14, 4 + reply.length * 0.15));
+    if (model) {
+      if (/哈哈|开心|好耶|喜欢|谢谢/.test(reply)) happyExpression();
+      else if (/哇|真的吗|什么|惊/.test(reply)) { const p=MODELS[curKey].exp; if(p.length) setExpression(p[Math.min(3,p.length-1)]); }
+      else randomExpression();
+    }
+  } catch (e) {
+    say('我脑子没开机……先把 Ollama 打开哦。', 5);
+  }
+  chatBusy = false;
+}
+// 长期记忆：从用户的话里提取值得记住的事
+async function extractMemory(msg) {
+  if (msg.length < 4) return;
+  try {
+    const resp = await fetch('http://127.0.0.1:11434/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'qwen3:4b-instruct', stream: false,
+        think: false, keep_alive: '10m',
+        options: { num_gpu: 0, num_ctx: 1024, num_predict: 80, temperature: 0 },
+        messages: [
+          { role: 'system', content:
+            '从用户的话里提取值得长期记住的事实（姓名、喜好、习惯、重要事项）。' +
+            '有就输出 JSON 数组，如 ["他喜欢玩PUBG"]；没有就输出 []。只输出 JSON，不要解释。' },
+          { role: 'user', content: msg }
+        ] })
+    });
+    const data = await resp.json();
+    const text = (data.message && data.message.content || '[]').trim();
+    const match = text.match(/\[.*\]/s);
+    if (!match) return;
+    const facts = JSON.parse(match[0]);
+    for (const f of facts) {
+      if (typeof f === 'string' && f.length > 4 && f.length < 40 && f.includes('他')) addMemory(f);
+    }
+  } catch (e) {}
+}
+const inputEl = document.getElementById('input');
+inputEl.addEventListener('input', () => {
+  armBarTimer();
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(96, inputEl.scrollHeight) + 'px';
+});
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chat(); }
+});
+
+// 右键菜单
+const ctx = document.getElementById('ctx');
+document.getElementById('ctxChat').onclick = () => {
+  ctx.classList.remove('show');
+  toggleChat(true);
+};
+function placeCtx(x, y) {
+  // Mao 靠屏幕右边缘时菜单改停左侧，防被屏幕截断
+  const dockLeft = window.screenX + 420 > screen.availWidth - 8;
+  ctx.style.left = (dockLeft ? 4
+    : Math.max(4, Math.min(x, 420 - ctx.offsetWidth - 4))) + 'px';
+  const maxTop = Math.min(600, screen.availHeight - window.screenY)
+    - ctx.offsetHeight - 4;
+  ctx.style.top = Math.max(4, Math.min(y, maxTop)) + 'px';
+}
+window.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  ctxInteract.style.display = 'none';
+  ctx.classList.add('show');
+  placeCtx(e.clientX, e.clientY);
+});
+window.addEventListener('mousedown', (e) => {
+  if (!e.target.closest('#ctx')) ctx.classList.remove('show');
+});
+document.getElementById('ctxMotion').onclick = () => {
+  ctx.classList.remove('show');
+  lastInteract = Date.now();
+  wakeUp();
+  addAff(1);
+  if (model) { model.motion('TapBody'); randomExpression(); }
+};
+document.getElementById('ctxFeed').onclick = () => {
+  ctx.classList.remove('show');
+  lastInteract = Date.now();
+  wakeUp();
+  addAff(3);
+  if (model) { model.motion('TapBody'); happyExpression(); }
+  say('哇，草莓蛋糕！谢谢你。', 3.5);
+  for (let i = 0; i < 5; i++)
+    setTimeout(() => spawnHeart(210 + hitOffsetX * zoom, 180), i * 160);
+};
+document.getElementById('ctxAff').onclick = () => {
+  ctx.classList.remove('show');
+  const lv = levelOf(save.aff);
+  const next = LEVELS.find(l => l[0] > save.aff);
+  say('好感度 ' + save.aff + '，关系「' + lv[1] + '」'
+    + (next ? '，再 ' + (next[0] - save.aff) + ' 点到「' + next[1] + '」。' : '，已经最高啦。'), 5);
+};
+document.getElementById('ctxMem').onclick = () => {
+  ctx.classList.remove('show');
+  say(memStore.memories.length
+    ? '我记得 ' + memStore.memories.length + ' 件事，最近的是：' +
+      memStore.memories.slice(-5).map(m => m.text).join('；') + '。都在 mao-memory.json 里哦。'
+    : '我还不了解你呢，多跟我聊聊吧。', 10);
+};
+document.getElementById('ctxEnv').onclick = () => {
+  ctx.classList.remove('show');
+  try {
+    const fs = require('fs'); const path = require('path');
+    const dir = path.dirname(decodeURIComponent(location.pathname.replace(/^\//, '')));
+    const d = JSON.parse(fs.readFileSync(path.join(dir, 'mao-env.json'), 'utf8'));
+    const ageSec = Math.round((Date.now() - d.ts) / 1000);
+    const t = Math.round(d.temp), h = Math.round(d.hum);
+    let feel = '';
+    if (h < 30) feel = '有点干，记得喝水。';
+    else if (h > 70) feel = '湿度有点高。';
+    else if (t < 16) feel = '屋里有点冷，注意保暖。';
+    else if (t > 30) feel = '屋里有点热。';
+    if (ageSec > 600) {
+      say('Uno 可能没连上，我收不到新的温湿度数据了。', 5);
+    } else if (ageSec > 60) {
+      say('这是 ' + Math.round(ageSec / 60) + ' 分钟前的数据：室内 ' + t + ' 度，湿度 ' + h + '%。Uno 可能没连上。', 6);
+    } else {
+      say('现在室内 ' + t + ' 度，湿度 ' + h + '%。' + feel, 5);
+    }
+  } catch (e) {
+    say('还没收到 Uno 的数据，检查下它插好没。', 5);
+  }
+};
+const ctxInteract = document.getElementById('ctxInteract');
+function toggleSub(el) {
+  const open = el.style.display === 'none';
+  el.style.display = open ? 'block' : 'none';
+  placeCtx(parseInt(ctx.style.left) || 0, parseInt(ctx.style.top) || 0);
+}
+document.getElementById('ctxInteractMenu').onclick = () => toggleSub(ctxInteract);
+document.getElementById('ctxPauseSong').onclick = (e) => {
+  if (!songAudio) return;
+  if (songAudio.paused) { songAudio.play(); e.target.textContent = '⏸ 暂停'; }
+  else { songAudio.pause(); lipValue = 0; e.target.textContent = '⏯️ 继续'; }
+  ctx.classList.remove('show');
+};
+
+// 点歌：网易云搜歌 + 歌词逐行显示 + 原声播放
+let songAudio = null, lyricTimer = null, songMode = false, videoMode = false;
+let audioCtx = null, analyser = null, swayPhase = 0, prevLevel = 0, smoothLevel = 0;
+function hookAnalyser(audio) { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const src = audioCtx.createMediaElementSource(audio); analyser = audioCtx.createAnalyser(); analyser.fftSize = 256; src.connect(analyser); analyser.connect(audioCtx.destination); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch(e) {} }
+function readMusicCookie() {
+  try {
+    const fs = require('fs'); const path = require('path');
+    const dir = path.dirname(decodeURIComponent(location.pathname.replace(/^\//, '')));
+    const t = fs.readFileSync(path.join(dir, 'netease-cookie.txt'), 'utf8').trim();
+    const v = t.replace(/^\uFEFF/, '').replace(/^"|"$/g, '').trim();
+    return v && !v.startsWith('把') ? v : '';
+  } catch (e) { return ''; }
+}
+function ncm(url) {
+  // 浏览器 fetch 不允许带 Cookie 头，必须走 Node https 才能带会员凭证
+  return new Promise((resolve, reject) => {
+    const https = require('https');
+    const cookie = readMusicCookie();
+    https.get(url, { headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      'Referer': 'https://music.163.com/',
+      ...(cookie ? { 'Cookie': 'MUSIC_U=' + cookie } : {})
+    } }, (res) => {
+      let buf = '';
+      res.on('data', d => buf += d);
+      res.on('end', () => { try { resolve(JSON.parse(buf)); } catch (e) { reject(e); } });
+    }).on('error', reject);
+  });
+}
+function stopSong(quiet) {
+  if (songAudio) { songAudio.pause(); songAudio = null; }
+  clearInterval(lyricTimer); lyricTimer = null; lipValue = 0;
+  document.getElementById('ctxStopSong').style.display = 'none';
+  document.getElementById('ctxPauseSong').style.display = 'none';
+  if (!quiet) say('停好啦。', 3);
+}
+
+// B站源（v1.7.2，2026-12-29 用户决定只留网易+B站两源）
+let biliCookie = '';
+function biliGet(url) {
+  return new Promise((resolve, reject) => {
+    require('https').get(url, { headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      'Referer': 'https://www.bilibili.com/',
+      ...(biliCookie ? { 'Cookie': biliCookie } : {})
+    } }, (res) => {
+      let buf = ''; res.on('data', d => buf += d);
+      res.on('end', () => { try { resolve(JSON.parse(buf)); } catch(e) { reject(new Error('B站返回异常')); } });
+    }).on('error', reject);
+  });
+}
+async function biliInit() {
+  if (biliCookie) return;
+  const spi = await biliGet('https://api.bilibili.com/x/frontend/finger/spi');
+  if (spi.data) biliCookie = 'buvid3=' + spi.data.b_3 + '; buvid4=' + spi.data.b_4;
+  try {
+    const sess = require('fs').readFileSync(require('path').join(__dirname, 'bili-cookie.txt'), 'utf8').trim();
+    if (sess) biliCookie += '; SESSDATA=' + sess;
+  } catch(e) {}
+}
+async function biliSearch(name) {
+  await biliInit();
+  const nav = await biliGet('https://api.bilibili.com/x/web-interface/nav');
+  const img = nav.data.wbi_img.img_url, sub = nav.data.wbi_img.sub_url;
+  const ik = img.match(/\/([^\/]+)\.png/)[1], sk = sub.match(/\/([^\/]+)\.png/)[1];
+  const tab = [46,47,18,2,53,8,23,32,15,50,10,31,58,3,45,35,27,43,5,49,33,9,42,19,29,28,14,39,12,38,41,13,37,48,7,16,24,55,40,61,26,17,0,1,60,51,30,4,22,25,54,21,56,59,6,63,57,62,11,36,20,34,44,52];
+  const mixin = tab.map(i => (ik + sk)[i]).join('').slice(0, 32);
+  const p = { keyword: name, page: '1', search_type: 'video', wts: String(Math.floor(Date.now() / 1000)) };
+  const q = Object.keys(p).sort().map(k => k + '=' + encodeURIComponent(p[k])).join('&');
+  const wrid = require('crypto').createHash('md5').update(q + mixin).digest('hex');
+  let r = await biliGet('https://api.bilibili.com/x/web-interface/wbi/search/type?' + q + '&w_rid=' + wrid);
+  if (r.data && r.data.v_voucher) { // 风控：换新身份重试一次
+    biliCookie = '';
+    await biliInit();
+    const p2 = { keyword: name, page: '1', search_type: 'video', wts: String(Math.floor(Date.now() / 1000)) };
+    const q2 = Object.keys(p2).sort().map(k => k + '=' + encodeURIComponent(p2[k])).join('&');
+    const w2 = require('crypto').createHash('md5').update(q2 + mixin).digest('hex');
+    r = await biliGet('https://api.bilibili.com/x/web-interface/wbi/search/type?' + q2 + '&w_rid=' + w2);
+    if (r.data && r.data.v_voucher) throw new Error('B站风控中，右键菜单登录B站后再试');
+  }
+  if (r.code !== 0) throw new Error('B站搜索失败(' + r.code + ')，稍后再试');
+  return ((r.data && r.data.result) || []).slice(0, 5).map(it => ({
+    bvid: it.bvid,
+    title: (it.title || '').replace(/<[^>]+>/g, ''),
+    author: it.author || '', duration: it.duration || ''
+  })).filter(x => x.bvid);
+}
+async function biliAudioUrl(bvid) {
+  await biliInit();
+  const v = await biliGet('https://api.bilibili.com/x/web-interface/view?bvid=' + bvid);
+  if (v.code !== 0 || !v.data) throw new Error('B站视频信息拿不到');
+  const p = await biliGet('https://api.bilibili.com/x/player/playurl?bvid=' + bvid + '&cid=' + v.data.cid + '&fnval=16&fourk=1');
+  const audios = (p.data && p.data.dash && p.data.dash.audio) || [];
+  if (!audios.length) throw new Error('B站拿不到音频流');
+  audios.sort((a, b) => (b.bandwidth || 0) - (a.bandwidth || 0));
+  return audios[0].baseUrl || audios[0].base_url;
+}
+
+async function openBiliVideo(item) {
+  stopSong(true);
+  sayQuiet('打开视频小窗……', 5);
+  try {
+    await biliInit();
+    const v = await biliGet('https://api.bilibili.com/x/web-interface/view?bvid=' + item.bvid);
+    if (v.code !== 0 || !v.data) throw new Error('视频信息拿不到');
+    const p = await biliGet('https://api.bilibili.com/x/player/playurl?bvid=' + item.bvid
+      + '&cid=' + v.data.cid + '&fnval=16&fourk=1&qn=64');
+    const dash = p.data && p.data.dash;
+    if (!dash || !dash.video || !dash.video.length) throw new Error('拿不到视频流');
+    // 选 720P 及以下、avc 编码优先（Electron 解码最稳），音频选最高码率
+    // 只选 avc(H.264)：HEVC/AV1 流 Electron 解不了会黑屏
+    const vids = dash.video.filter(x => (x.id || 0) <= 64 && /avc/.test(x.codecs || ''))
+      .sort((a, b) => b.id - a.id);
+    // 音频只选 AAC（30216/30232/30280）：杜比/无损 FLAC 流 Electron 解不了会没声
+    const auds = (dash.audio || []).filter(x => /mp4a/.test(x.codecs || '')
+      || [30216, 30232, 30280].includes(x.id))
+      .sort((a, b) => (b.bandwidth || 0) - (a.bandwidth || 0));
+    if (!vids.length || !auds.length) throw new Error('音视频流不全');
+    let mp4Url = '', mp4Backup = '';
+    try {
+      const mp = await biliGet('https://api.bilibili.com/x/player/playurl?bvid=' + item.bvid
+        + '&cid=' + v.data.cid + '&fnval=1&qn=64');
+      if (mp.data && mp.data.durl && mp.data.durl[0]) { mp4Url = mp.data.durl[0].url; mp4Backup = (mp.data.durl[0].backup_url || [])[0] || ''; }
+    } catch (e) {}
+    ipcRenderer.send('bili-video', {
+      title: item.title,
+      videoUrl: vids[0].baseUrl || vids[0].base_url,
+      audioUrl: auds[0].baseUrl || auds[0].base_url,
+      audioBackup: (auds[0].backupUrl || auds[0].backup_url || [])[0] || '',
+      videoBackup: (vids[0].backupUrl || vids[0].backup_url || [])[0] || '',
+      mp4Url, mp4Backup
+    });
+    sayQuiet('视频开好啦（' + (vids[0].id) + 'P ' + (vids[0].codecs || '')
+      + ' / 音频' + (auds[0].id) + (mp4Url ? ' / 有MP4兜底' : ' / 无MP4') + '）', 8);
+  } catch (e) { say('视频打开失败：' + (e && e.message ? e.message : e), 6); }
+}
+async function searchBiliVideo(name) {
+  sayQuiet('B站找找《' + name + '》……', 5);
+  try {
+    const list = await biliSearch(name);
+    if (!list.length) { say('B站没找到这个视频。', 5); return; }
+    const pick = await pickFromList('B站视频 · 选一个（悬停看完整信息）', list,
+      it => '[' + it.duration + '] ' + it.title, null,
+      it => it.title + '\nUP主：' + it.author + '　时长：' + it.duration);
+    if (pick) openBiliVideo(pick);
+  } catch (e) { say('搜视频失败：' + (e && e.message ? e.message : e), 6); }
+}
+function showPickTip(text) {
+  let tip = document.getElementById('pickTip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'pickTip'; document.body.appendChild(tip); }
+  const pick = document.getElementById('songPick');
+  tip.textContent = text;
+  tip.style.display = 'block';
+  tip.style.left = pick.style.left || '210px';
+  tip.style.top = Math.max(4, (parseFloat(pick.style.top) || 360) - tip.offsetHeight - 8) + 'px';
+}
+function hidePickTip() {
+  const tip = document.getElementById('pickTip');
+  if (tip) tip.style.display = 'none';
+}
+function pickFromList(title, items, labelFn, extra, hoverFn, actionFn) {
+  return new Promise((resolve) => {
+    const pick = document.getElementById('songPick');
+    pick.innerHTML = '<div class="pickTitle">' + title + '</div>';
+    items.slice(0, 5).forEach((it, i) => {
+      const b = document.createElement('button');
+      b.textContent = (i + 1) + '. ' + labelFn(it);
+      b.onclick = () => { hidePickTip(); pick.style.display = 'none'; resolve(it); };
+      if (hoverFn) {
+        b.onmouseenter = () => showPickTip(hoverFn(it));
+        b.onmouseleave = hidePickTip;
+      }
+      if (actionFn) {
+        const row = document.createElement('div');
+        row.style.display = 'flex'; row.style.gap = '4px';
+        b.style.flex = '1'; b.style.minWidth = '0';
+        const ab = document.createElement('button');
+        ab.textContent = '📺'; ab.title = '看视频';
+        ab.style.width = '38px'; ab.style.flex = 'none'; ab.style.textAlign = 'center';
+        ab.onclick = () => { hidePickTip(); pick.style.display = 'none'; actionFn(it); resolve(null); };
+        row.appendChild(b); row.appendChild(ab);
+        pick.appendChild(row);
+      } else pick.appendChild(b);
+    });
+    if (extra) {
+      const b = document.createElement('button');
+      b.textContent = extra.label;
+      b.style.color = '#c2185b'; b.style.fontWeight = 'bold';
+      b.onclick = () => { hidePickTip(); pick.style.display = 'none'; extra.fn(); resolve(null); };
+      pick.appendChild(b);
+    }
+    pick.style.display = 'block';
+  });
+}
+function parseLrc(lrc) {
+  const lines = [];
+  for (const line of (lrc || '').split('\n')) {
+    const m = line.match(/\[(\d+):(\d+\.\d+)\](.*)/);
+    if (m && m[3].trim()) lines.push({ t: (+m[1]) * 60 + (+m[2]), text: m[3].trim() });
+  }
+  lines.sort((a, b) => a.t - b.t);
+  return lines;
+}
+function startLyrics(lines) {
+  if (!lines.length) return;
+  let idx = -1;
+  lyricTimer = setInterval(() => {
+    if (!songAudio) return;
+    const t = songAudio.currentTime;
+    let cur = -1;
+    for (let i = 0; i < lines.length; i++) if (lines[i].t <= t) cur = i;
+    if (cur !== idx && cur >= 0) {
+      idx = cur;
+      bubble.textContent = '♪ ' + lines[cur].text;
+      bubble.classList.add('show');
+      clearTimeout(bubbleTimer);
+    }
+  }, 300);
+}
+// B站源点歌：网易只有翻唱时手动切源，歌词借网易同名歌匹配
+async function playBiliSong(name) {
+  stopSong(true);
+  sayQuiet('B站找找《' + name + '》……', 5);
+  try {
+    const list = await biliSearch(name);
+    if (!list.length) { say('B站也没找到这首歌。', 5); return; }
+    const pick = await pickFromList('B站源 · 选一首（悬停看完整信息）', list,
+      it => '[' + it.duration + '] ' + it.title,
+      { label: '↩ 换回网易源', fn: () => playSong(name) },
+      it => it.title + '\nUP主：' + it.author + '　时长：' + it.duration,
+      it => openBiliVideo(it));
+    if (!pick) return;
+    sayQuiet('下载中，稍等……', 6);
+    const fs = require('fs'); const path = require('path');
+    const cacheDir = path.join(__dirname, 'song-cache');
+    try { fs.mkdirSync(cacheDir, { recursive: true }); } catch(e) {}
+    const dest = path.join(cacheDir, 'mao-song-' + pick.bvid + '.m4a');
+    const part = dest + '.part';
+    try { if (fs.existsSync(part)) fs.unlinkSync(part); } catch(e) {}
+    if (!(fs.existsSync(dest) && fs.statSync(dest).size > 100000)) {
+      const audioUrl = await biliAudioUrl(pick.bvid);
+      await new Promise((resolve, reject) => {
+        const get = (u, hops) => {
+          require('https').get(u, { headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+            'Referer': 'https://www.bilibili.com/'
+          } }, (res) => {
+            if ([301,302,303,307,308].includes(res.statusCode) && res.headers.location && hops < 5) {
+              res.resume(); return get(res.headers.location, hops + 1);
+            }
+            if (res.statusCode !== 200) { res.resume(); return reject(new Error('B站下载失败 ' + res.statusCode)); }
+            const ws = fs.createWriteStream(part);
+            res.pipe(ws); ws.on('finish', resolve); ws.on('error', reject);
+          }).on('error', reject);
+        };
+        get(audioUrl, 0);
+      });
+      if (!(fs.existsSync(part) && fs.statSync(part).size > 100000)) {
+        try { fs.unlinkSync(part); } catch(e) {}
+        throw new Error('B站下载文件太小');
+      }
+      fs.renameSync(part, dest);
+      try { const files = fs.readdirSync(cacheDir).filter(f => /\.(mp3|m4a)$/.test(f))
+        .map(f => ({ f, t: fs.statSync(path.join(cacheDir, f)).mtimeMs })).sort((a,b) => a.t - b.t);
+        while (files.length > 20) { const old = files.shift(); if (old.f !== path.basename(dest)) fs.unlinkSync(path.join(cacheDir, old.f)); }
+      } catch(e) {}
+    }
+    // 歌词匹配：网易搜同名歌，优先歌名完全一致的
+    let lines = [];
+    try {
+      const sres = await ncm('https://music.163.com/api/cloudsearch/pc?s='
+        + encodeURIComponent(name) + '&type=1&offset=0&limit=5');
+      const songs = (sres.result && sres.result.songs) || [];
+      const match = songs.find(sg => name.includes(sg.name)) || songs[0];
+      if (match) {
+        const lres = await ncm('https://music.163.com/api/song/lyric?id=' + match.id + '&lv=1&kv=1&tv=-1');
+        lines = parseLrc(lres.lrc && lres.lrc.lyric);
+      }
+    } catch(e) {}
+    songAudio = new Audio('file:///' + dest.replace(/\\/g, '/')); hookAnalyser(songAudio);
+    const data = new Uint8Array(analyser ? analyser.frequencyBinCount : 128);
+    const lip = () => {
+      if (!songAudio || songAudio.paused) { lipValue = 0; return; }
+      if (analyser) analyser.getByteFrequencyData(data);
+      lipValue = Math.min(1, data.reduce((a, b) => a + b, 0) / data.length / 60);
+      requestAnimationFrame(lip);
+    };
+    await songAudio.play(); lip();
+    document.getElementById('ctxStopSong').style.display = 'block';
+    document.getElementById('ctxPauseSong').style.display = 'block';
+    sayQuiet('♪ ' + name + '（B站源）', 6);
+    startLyrics(lines);
+    songAudio.onended = () => { stopSong(true); say('唱完啦，还想听什么？', 5); };
+    if (model) model.motion('TapBody');
+    addAff(1);
+  } catch (e) { say('B站点歌失败：' + (e && e.message ? e.message : e), 8); }
+}
+
+function ncmEapiUrl(songId) {
+  // 学 Listen1：走 interface3 eapi 加密接口取播放地址
+  return new Promise((resolve) => {
+    try {
+      const crypto = require('crypto'); const https = require('https');
+      const apiUrl = '/api/song/enhance/player/url';
+      const obj = { ids: '[' + songId + ']', br: 999000 };
+      const text = JSON.stringify(obj);
+      const digest = crypto.createHash('md5').update('nobody' + apiUrl + 'use' + text + 'md5forencrypt').digest('hex');
+      const data = apiUrl + '-36cd479b6b5-' + text + '-36cd479b6b5-' + digest;
+      const cipher = crypto.createCipheriv('aes-128-ecb', Buffer.from('e82ckenh8dichen8'), null);
+      const params = Buffer.concat([cipher.update(data, 'utf8'), cipher.final()]).toString('hex').toUpperCase();
+      const body = 'params=' + encodeURIComponent(params);
+      const cookie = readMusicCookie();
+      const req = https.request('https://interface3.music.163.com/eapi/song/enhance/player/url', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+          'Referer': 'https://music.163.com/',
+          'Cookie': 'os=pc' + (cookie ? '; MUSIC_U=' + cookie : '')
+        }
+      }, (res) => {
+        let buf = ''; res.on('data', d => buf += d);
+        res.on('end', () => {
+          try { const j = JSON.parse(buf); resolve(j.data && j.data[0] && j.data[0].url); }
+          catch (e) { resolve(null); }
+        });
+      });
+      req.on('error', () => resolve(null));
+      req.end(body);
+    } catch (e) { resolve(null); }
+  });
+}
+
+async function playSong(name, chosen) {
+  if (chosen) stopSong(true);
+  sayQuiet('我找找《' + name + '》……', 5);
+  try {
+    let sres = await ncm('https://music.163.com/api/cloudsearch/pc?s='
+      + encodeURIComponent(name) + '&type=1&offset=0&limit=5');
+    let songs = sres.result && sres.result.songs;
+    if (!songs || !songs.length) {
+      sres = await ncm('https://music.163.com/api/search/get/web?csrf_token=&hlpretag=&hlposttag=&s='
+        + encodeURIComponent(name) + '&type=1&offset=0&total=true&limit=5');
+      songs = sres.result && sres.result.songs;
+    }
+    if (!songs || !songs.length) { say('没找到这首歌，换个歌名试试？', 5); return; }
+    if (!chosen && songs.length > 1) {
+      const pick = document.getElementById('songPick');
+      pick.innerHTML = '<div class="pickTitle">选一首吧（点外面取消）</div>';
+      songs.slice(0, 5).forEach((sg, i) => {
+        const b = document.createElement('button');
+        const ar = (sg.artists || sg.ar || []).map(a => a.name).join('/');
+        const al = (sg.album && sg.album.name) || (sg.al && sg.al.name) || '';
+        b.textContent = (i + 1) + '. ' + sg.name + ' - ' + ar + (al ? '《' + al + '》' : '');
+        b.onclick = () => { pick.style.display = 'none'; playSong(name, sg); };
+        pick.appendChild(b);
+      });
+      const sw = document.createElement('button');
+      sw.textContent = '🔀 没有正版？换B站源搜';
+      sw.style.color = '#c2185b'; sw.style.fontWeight = 'bold';
+      sw.onclick = () => { pick.style.display = 'none'; playBiliSong(name); };
+      pick.appendChild(sw);
+      pick.style.display = 'block';
+      sayQuiet('找到 ' + Math.min(5, songs.length) + ' 首，选一首吧。', 8);
+      return;
+    }
+    const song = chosen || songs[0];
+    const artist = (song.artists || []).map(a => a.name).join('/');
+    let url = await ncmEapiUrl(song.id);
+    if (!url) {
+      const ures = await ncm('https://music.163.com/api/song/enhance/player/url?id=' + song.id + '&ids=[' + song.id + ']&br=320000');
+      url = ures.data && ures.data[0] && ures.data[0].url;
+    }
+    if (!url) { say('这首拿不到播放地址，可能是会员凭证过期了。', 6); return; }
+    const lres = await ncm('https://music.163.com/api/song/lyric?id=' + song.id + '&lv=1&kv=1&tv=-1');
+    const lrc = (lres.lrc && lres.lrc.lyric) || '';
+    const lines = [];
+    for (const line of lrc.split('\n')) {
+      const m = line.match(/\[(\d+):(\d+\.\d+)\](.*)/);
+      if (m && m[3].trim()) lines.push({ t: (+m[1]) * 60 + (+m[2]), text: m[3].trim() });
+    }
+    lines.sort((a, b) => a.t - b.t);
+    if (save.swayMode) sayQuiet('摇摆模式：下载中，稍等……', 6);
+    // 学 Listen1：主进程已改写 Referer，先直连播放网易云 CDN
+    const direct = new Audio(url.replace(/^http:/, 'https:'));
+    const directOk = save.swayMode ? false : await new Promise((resolve) => {
+      const to = setTimeout(() => resolve(false), 6000);
+      direct.oncanplay = () => { clearTimeout(to); resolve(true); };
+      direct.onerror = () => { clearTimeout(to); window._directErr = direct.error && direct.error.code; resolve(false); };
+      direct.load();
+    });
+    if (directOk) {
+      songAudio = direct; hookAnalyser(direct);
+      await songAudio.play();
+      const lipFake = () => {
+        if (!songAudio || songAudio.paused) { lipValue = 0; return; }
+        lipValue = 0.35 + Math.abs(Math.sin(Date.now() / 180)) * 0.45;
+        requestAnimationFrame(lipFake);
+      };
+      lipFake();
+      document.getElementById('ctxStopSong').style.display = 'block';
+      document.getElementById('ctxPauseSong').style.display = 'block';
+      sayQuiet('♪ ' + song.name + ' - ' + artist, 6);
+      let idx = -1;
+      lyricTimer = setInterval(() => {
+        if (!songAudio) return;
+        const t = songAudio.currentTime;
+        let cur = -1;
+        for (let i = 0; i < lines.length; i++) if (lines[i].t <= t) cur = i;
+        if (cur !== idx && cur >= 0) {
+          idx = cur;
+          bubble.textContent = '♪ ' + lines[cur].text;
+          bubble.classList.add('show');
+          clearTimeout(bubbleTimer);
+        }
+      }, 300);
+      songAudio.onended = () => { stopSong(true); say('唱完啦，还想听什么？', 5); };
+      if (model) model.motion('TapBody');
+      addAff(1);
+      return;
+    }
+    // 直连失败再走下载，下载也失败转B站源
+    
+    const localPath = await (async () => {
+      const fs = require('fs'); const os = require('os'); const path = require('path');
+      const cacheDir = path.join(__dirname, 'song-cache'); try { fs.mkdirSync(cacheDir, { recursive: true }); } catch(e) {}
+      const dest = path.join(cacheDir, 'mao-song-' + song.id + '.mp3');
+      const part = dest + '.part';
+      try { if (fs.existsSync(part)) fs.unlinkSync(part); } catch(e) {} // 清上次中断的半截下载
+      if (fs.existsSync(dest) && fs.statSync(dest).size > 100000) return dest;
+      try { const files = fs.readdirSync(cacheDir).filter(f => f.endsWith('.mp3'))
+        .map(f => ({ f, t: fs.statSync(path.join(cacheDir, f)).mtimeMs })).sort((a,b) => a.t - b.t);
+        while (files.length >= 20) { const old = files.shift(); if (old.f !== path.basename(dest)) fs.unlinkSync(path.join(cacheDir, old.f)); }
+      } catch(e) {}
+      const cookie = readMusicCookie();
+      const attempts = [
+        { u: url, cookie: true, referer: true },
+        { u: url.replace(/^http:/, 'https:'), cookie: false, referer: false },
+        { u: url, cookie: false, referer: false },
+        { u: url.replace(/^http:/, 'https:'), cookie: true, referer: true }
+      ];
+      let lastErr = null;
+      for (const a of attempts) {
+        try {
+          const dl = await new Promise((resolve, reject) => {
+            const lib = a.u.startsWith('https:') ? require('https') : require('http');
+            const get = (u, hops) => {
+              const l = u.startsWith('https:') ? require('https') : require('http');
+              l.get(u, { headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+                ...(a.referer ? { 'Referer': 'https://music.163.com/' } : {}),
+                ...(a.cookie && cookie ? { 'Cookie': 'MUSIC_U=' + cookie } : {})
+              } }, (res) => {
+                if ([301,302,303,307,308].includes(res.statusCode) && res.headers.location && hops < 5)
+                  return get(res.headers.location, hops + 1);
+                if (res.statusCode !== 200) { res.resume(); return reject(new Error('状态码 ' + res.statusCode)); }
+                const ws = fs.createWriteStream(part); // 先写临时文件，下完校验再进缓存
+                // 下载进度气泡（2026-12-29）：每秒更新一次，只在气泡还是下载提示时才刷，不抢聊天/歌词
+                let got = 0, lastShown = 0;
+                const total = +res.headers['content-length'] || 0;
+                res.on('data', (chunk) => {
+                  got += chunk.length;
+                  const now = Date.now();
+                  if (now - lastShown < 1000) return;
+                  lastShown = now;
+                  if (!bubble.textContent.startsWith('摇摆模式：下载中')) return;
+                  const mb = (got / 1048576).toFixed(1);
+                  sayQuiet(total
+                    ? '摇摆模式：下载中 ' + Math.floor(got / total * 100) + '% · ' + mb + '/' + (total / 1048576).toFixed(1) + 'MB'
+                    : '摇摆模式：下载中 · 已下 ' + mb + 'MB', 6);
+                });
+                res.pipe(ws);
+                ws.on('finish', () => resolve({ got, total }));
+                ws.on('error', reject);
+              }).on('error', reject);
+            };
+            get(a.u, 0);
+          });
+          const partSize = fs.existsSync(part) ? fs.statSync(part).size : 0;
+          if (partSize > 100000 && (!dl.total || partSize >= dl.total * 0.99)) {
+            fs.renameSync(part, dest);
+            return dest;
+          }
+          try { fs.unlinkSync(part); } catch(e) {}
+      try { const files = fs.readdirSync(cacheDir).filter(f => f.endsWith('.mp3'))
+        .map(f => ({ f, t: fs.statSync(path.join(cacheDir, f)).mtimeMs })).sort((a,b) => a.t - b.t);
+        while (files.length >= 20) { const old = files.shift(); if (old.f !== path.basename(dest)) fs.unlinkSync(path.join(cacheDir, old.f)); }
+      } catch(e) {}
+          lastErr = new Error('下载文件太小');
+        } catch (e) { lastErr = e; try { fs.unlinkSync(part); } catch(e2) {} }
+      }
+      throw new Error('网易下载失败');
+    })();
+    songAudio = new Audio('file:///' + localPath.replace(/\\/g, '/')); hookAnalyser(songAudio);
+    const data = new Uint8Array(analyser ? analyser.frequencyBinCount : 128);
+    const lip = () => {
+      if (!songAudio || songAudio.paused) { lipValue = 0; return; }
+      if (analyser) analyser.getByteFrequencyData(data);
+      lipValue = Math.min(1, data.reduce((a, b) => a + b, 0) / data.length / 60);
+      requestAnimationFrame(lip);
+    };
+    await songAudio.play(); lip();
+    document.getElementById('ctxStopSong').style.display = 'block';
+    document.getElementById('ctxPauseSong').style.display = 'block';
+    sayQuiet('♪ ' + song.name + ' - ' + artist, 6);
+    let idx = -1;
+    lyricTimer = setInterval(() => {
+      if (!songAudio) return;
+      const t = songAudio.currentTime;
+      let cur = -1;
+      for (let i = 0; i < lines.length; i++) if (lines[i].t <= t) cur = i;
+      if (cur !== idx && cur >= 0) {
+        idx = cur;
+        bubble.textContent = '♪ ' + lines[cur].text;
+        bubble.classList.add('show');
+        clearTimeout(bubbleTimer);
+      }
+    }, 300);
+    songAudio.onended = () => { stopSong(true); say('唱完啦，还想听什么？', 5); };
+    if (model) model.motion('TapBody');
+    addAff(1);
+  } catch (e) {
+    if (e && e.message === '网易下载失败') { sayQuiet('网易云播不了，切B站源选一首吧。', 6); playBiliSong(name); }
+    else say('点歌失败：' + (e && e.message ? e.message : e), 8);
+  }
+}
+document.getElementById('ctxSong').onclick = () => {
+  ctx.classList.remove('show');
+  songMode = true;
+  document.getElementById('input').placeholder = '输入歌名，回车点歌…';
+  toggleChat(true);
+};
+document.getElementById('ctxVideo').onclick = () => {
+  ctx.classList.remove('show');
+  videoMode = true;
+  document.getElementById('input').placeholder = '输入视频名，回车搜B站…';
+  toggleChat(true);
+};
+document.getElementById('ctxStopSong').onclick = () => {
+  ctx.classList.remove('show'); stopSong(false);
+};
+
+// 鼠标指针皮肤（v1.9.0）：SVG 数据图，只在 Mao 窗口内生效
+const CURSORS = {
+  none: { name: '默认', svg: null },
+  paw: { name: '🐾 猫爪', hot: '16 10', svg: "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><g fill='#ff8fab' stroke='#fff' stroke-width='1.6'><ellipse cx='16' cy='21' rx='7.5' ry='6'/><ellipse cx='6.5' cy='14' rx='3' ry='4'/><ellipse cx='11.5' cy='9.5' rx='3.2' ry='4.4'/><ellipse cx='20.5' cy='9.5' rx='3.2' ry='4.4'/><ellipse cx='25.5' cy='14' rx='3' ry='4'/></g></svg>" },
+  fish: { name: '🐟 小鱼', hot: '5 16', svg: "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><g fill='#5ab0e6' stroke='#fff' stroke-width='1.6'><path d='M3 16 Q13 5 23 16 Q13 27 3 16 Z'/><polygon points='22,16 30,8 30,24'/></g><circle cx='9' cy='14' r='1.8' fill='#fff'/></svg>" },
+  heart: { name: '💗 爱心', hot: '16 11', svg: "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M16 28 C6 20 3 14 3 9.5 C3 5.5 6 3 9.5 3 C12.5 3 15 5 16 7.5 C17 5 19.5 3 22.5 3 C26 3 29 5.5 29 9.5 C29 14 26 20 16 28 Z' fill='#ff6b9d' stroke='#fff' stroke-width='1.6'/></svg>" },
+  star: { name: '⭐ 星星', hot: '16 15', svg: "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><polygon points='16,2 20,11.5 30,12.5 22.5,19 25,29 16,23.5 7,29 9.5,19 2,12.5 12,11.5' fill='#ffc93c' stroke='#fff' stroke-width='1.6' stroke-linejoin='round'/></svg>" }
+};
+function applyCursor() {
+  const c = CURSORS[save.cursor] || CURSORS.paw;
+  if (!c.svg) { document.body.classList.remove('custom-cursor'); return; }
+  document.body.style.setProperty('--mao-cursor',
+    'url("data:image/svg+xml,' + encodeURIComponent(c.svg) + '") ' + c.hot);
+  document.body.classList.add('custom-cursor');
+}
+if (!save.cursor) save.cursor = 'paw';
+applyCursor();
+// 季节/温湿度特效（v2.0.0）：透明画布粒子层，不挡点击，26 个上限
+const FX_MODES = { off:'关', season:'季节自动', env:'温湿度',
+  spring:'🌸春', summer:'✨夏', autumn:'🍂秋', winter:'❄️冬' };
+if (!save.fx) save.fx = 'season';
+let fxLastKind = null, fxEnvKind = null, fxEnvAt = 0;
+function seasonKind() {
+  const m = new Date().getMonth() + 1;
+  return m >= 3 && m <= 5 ? 'petal' : m >= 6 && m <= 8 ? 'firefly'
+    : m >= 9 && m <= 11 ? 'leaf' : 'snow';
+}
+function envKind() {
+  if (Date.now() - fxEnvAt < 30000) return fxEnvKind;
+  fxEnvAt = Date.now();
+  try {
+    const fs = require('fs'); const path = require('path');
+    const dir = path.dirname(decodeURIComponent(location.pathname.replace(/^\//, '')));
+    const d = JSON.parse(fs.readFileSync(path.join(dir, 'mao-env.json'), 'utf8'));
+    if (Date.now() - d.ts > 600000) { fxEnvKind = null; return null; }
+    fxEnvKind = d.hum >= 65 ? 'rain' : d.temp <= 17 ? 'snow'
+      : d.temp >= 27 ? 'sun' : d.hum <= 35 ? 'leaf' : 'petal';
+  } catch (e) { fxEnvKind = null; }
+  return fxEnvKind;
+}
+function currentFxKind() {
+  if (save.fx === 'off') return null;
+  if (save.fx === 'season') return seasonKind();
+  if (save.fx === 'env') return envKind() || seasonKind();
+  return { spring:'petal', summer:'firefly', autumn:'leaf', winter:'snow' }[save.fx] || null;
+}
+const fxCanvas = document.getElementById('fx');
+const fxCtx = fxCanvas.getContext('2d');
+const fxParts = [];
+function fxSpawn(kind, anywhere) {
+  const p = { kind, x: Math.random() * 420,
+    y: (anywhere || kind === 'firefly' || kind === 'sun') ? 30 + Math.random() * 540 : -12,
+    r: 2 + Math.random() * 3.5, vy: 0.35 + Math.random() * 0.65,
+    sway: Math.random() * Math.PI * 2, swayV: 0.008 + Math.random() * 0.02,
+    rot: Math.random() * Math.PI * 2, rotV: (Math.random() - 0.5) * 0.03,
+    alpha: 0.45 + Math.random() * 0.5 };
+  if (kind === 'rain') { p.vy = 8 + Math.random() * 4; p.r = 1.2; p.alpha = 0.75 + Math.random() * 0.25; }
+  if (kind === 'firefly' || kind === 'sun') { p.vy = 0.12 + Math.random() * 0.25; }
+  return p;
+}
+function fxDraw(p) {
+  fxCtx.save();
+  fxCtx.globalAlpha = p.alpha;
+  fxCtx.translate(p.x, p.y);
+  if (p.kind === 'snow') {
+    fxCtx.fillStyle = '#ffffff';
+    fxCtx.beginPath(); fxCtx.arc(0, 0, p.r, 0, 7); fxCtx.fill();
+  } else if (p.kind === 'rain') {
+    fxCtx.strokeStyle = 'rgba(70,140,230,0.95)'; fxCtx.lineWidth = 2.2;
+    fxCtx.lineCap = 'round';
+    fxCtx.beginPath(); fxCtx.moveTo(0, 0); fxCtx.lineTo(-3, 16); fxCtx.stroke();
+  } else if (p.kind === 'firefly' || p.kind === 'sun') {
+    const tw = 0.6 + 0.4 * Math.sin(Date.now() / 350 + p.sway * 8);
+    fxCtx.globalAlpha = p.alpha * tw;
+    fxCtx.fillStyle = p.kind === 'sun' ? '#ffd54d' : '#d8f79a';
+    fxCtx.shadowColor = fxCtx.fillStyle; fxCtx.shadowBlur = 9;
+    fxCtx.beginPath(); fxCtx.arc(0, 0, p.r * 0.8, 0, 7); fxCtx.fill();
+  } else {
+    fxCtx.rotate(p.rot);
+    fxCtx.fillStyle = p.kind === 'petal' ? '#ffb7cd' : '#f0a35e';
+    fxCtx.beginPath();
+    fxCtx.ellipse(0, 0, p.r * 1.5, p.r * 0.85, 0, 0, 7); fxCtx.fill();
+  }
+  fxCtx.restore();
+}
+(function fxLoop() {
+  requestAnimationFrame(fxLoop);
+  const kind = sleeping ? null : currentFxKind();
+  fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+  fxCtx.shadowBlur = 0; fxCtx.globalAlpha = 1;
+  fxCtx.clearRect(0, 0, 420, 600);
+  if (!kind) { fxParts.length = 0; fxLastKind = null; return; }
+  // 特效种类变了（如下雪变下雨）整批换新，不等旧粒子飘完
+  if (kind !== fxLastKind) { fxParts.length = 0; fxLastKind = kind; }
+  while (fxParts.length < (kind === 'rain' ? 42 : 26)) fxParts.push(fxSpawn(kind, fxParts.length === 0));
+  for (let i = fxParts.length - 1; i >= 0; i--) {
+    const p = fxParts[i];
+    p.sway += p.swayV; p.rot += p.rotV;
+    p.y += (p.kind === 'firefly' || p.kind === 'sun') ? Math.sin(p.sway * 2) * 0.35 : p.vy;
+    p.x += Math.sin(p.sway) * (p.kind === 'rain' ? 0.15 : 0.55);
+    if (p.y > 612 || p.y < -14 || p.x < -14 || p.x > 434)
+      fxParts[i] = fxSpawn(kind, false);
+    else fxDraw(p);
+  }
+})();
+// 设置面板（v1.8.0）：形象/大小/开关/账号，右键菜单只留常用动作
+const settingsEl = document.getElementById('settings');
+function syncSwitch(id, on) {
+  document.querySelector('#' + id + ' .sw').classList.toggle('on', !!on);
+}
+function syncZoomUI() {
+  const z = document.getElementById('setZoom');
+  z.value = targetZoom;
+  document.getElementById('setZoomVal').textContent = Math.round(targetZoom * 100) + '%';
+}
+function syncSettings() {
+  syncSwitch('setVoice', voiceOn);
+  syncSwitch('setWalk', walkOn);
+  syncSwitch('setSway', save.swayMode);
+  syncZoomUI();
+  for (const b of document.getElementById('setModels').children)
+    b.classList.toggle('on', b.dataset.key === curKey);
+  for (const b of document.getElementById('setCursors').children)
+    b.classList.toggle('on', b.dataset.key === save.cursor);
+  for (const b of document.getElementById('setFx').children)
+    b.classList.toggle('on', b.dataset.key === save.fx);
+}
+for (const k of Object.keys(MODELS)) {
+  const b = document.createElement('button');
+  b.textContent = MODELS[k].name;
+  b.dataset.key = k;
+  b.onclick = async () => { await switchModel(k); syncSettings(); };
+  document.getElementById('setModels').appendChild(b);
+}
+for (const k of Object.keys(CURSORS)) {
+  const b = document.createElement('button');
+  b.textContent = CURSORS[k].name;
+  b.dataset.key = k;
+  b.onclick = () => { save.cursor = k; persist(); applyCursor(); syncSettings(); };
+  document.getElementById('setCursors').appendChild(b);
+}
+for (const k of Object.keys(FX_MODES)) {
+  const b = document.createElement('button');
+  b.textContent = FX_MODES[k];
+  b.dataset.key = k;
+  b.onclick = () => { save.fx = k; persist(); fxParts.length = 0; fxLastKind = null; fxCtx.clearRect(0, 0, 420, 600); syncSettings(); };
+  document.getElementById('setFx').appendChild(b);
+}
+document.getElementById('setVer').textContent = 'Mao ' + MAO_VERSION;
+document.getElementById('ctxSettings').onclick = () => {
+  ctx.classList.remove('show');
+  syncSettings();
+  settingsEl.style.display = 'block';
+};
+document.getElementById('setClose').onclick = () => settingsEl.style.display = 'none';
+window.addEventListener('mousedown', (e) => {
+  if (settingsEl.style.display !== 'none' && !e.target.closest('#settings')
+      && !e.target.closest('#ctx')) settingsEl.style.display = 'none';
+});
+document.getElementById('setZoom').addEventListener('input', (e) => {
+  targetZoom = parseFloat(e.target.value);
+  save.zooms[curKey] = targetZoom; save.zoom = targetZoom;
+  persist(); syncZoomUI();
+});
+document.getElementById('setVoice').onclick = () => {
+  voiceOn = !voiceOn; save.voice = voiceOn; persist(); syncSettings();
+  if (!voiceOn && currentAudio) currentAudio.pause();
+  if (voiceOn) say('语音打开啦，能听见我吗？', 3);
+};
+document.getElementById('setWalk').onclick = () => {
+  walkOn = !walkOn; save.walk = walkOn; persist(); syncSettings();
+};
+document.getElementById('setSway').onclick = () => {
+  save.swayMode = !save.swayMode; persist(); syncSettings();
+  sayQuiet(save.swayMode ? '摇摆模式开啦，点歌会先下载再播，我跟着节拍晃。' : '普通听歌模式，点歌直接播。', 5);
+};
+document.getElementById('setNcmLogin').onclick = () => {
+  settingsEl.style.display = 'none';
+  say('打开登录窗口啦，登录成功我会自动记住。', 5);
+  ipcRenderer.send('ncm-login');
+};
+ipcRenderer.on('ncm-login-ok', () => say('网易云登录成功，点歌吧！', 5));
+document.getElementById('setBiliLogin').onclick = () => {
+  settingsEl.style.display = 'none';
+  say('打开B站登录窗口啦，扫码登录成功我会自动记住。', 5);
+  ipcRenderer.send('bili-login');
+};
+ipcRenderer.on('bili-login-ok', () => { biliCookie = ''; say('B站登录成功，切B站源点歌吧！', 5); });
+document.getElementById('ctxQuit').onclick = () => ipcRenderer.send('quit');
+
+// 透明区域鼠标穿透：只有鼠标在她身上时才拦截
+let ignoring = true;
+window.addEventListener('mousemove', (e) => {
+  const w = 200 * zoom, h = 560 * zoom;
+  const overHer = Math.abs(e.clientX - ((model ? model.x : 210) + hitOffsetX * zoom)) < w / 2
+               && Math.abs(e.clientY - 300) < h / 2;
+  const r = bar.getBoundingClientRect();
+  const overBar = bar.classList.contains('show')
+    && e.clientX >= r.left && e.clientX <= r.right
+    && e.clientY >= r.top && e.clientY <= r.bottom;
+  const cr = ctx.getBoundingClientRect();
+  const overCtx = ctx.classList.contains('show')
+    && e.clientX >= cr.left && e.clientX <= cr.right
+    && e.clientY >= cr.top && e.clientY <= cr.bottom;
+  const pick = document.getElementById('songPick');
+  const pr = pick.getBoundingClientRect();
+  const overPick = pick.style.display !== 'none'
+    && e.clientX >= pr.left && e.clientX <= pr.right
+    && e.clientY >= pr.top && e.clientY <= pr.bottom;
+  const sr = settingsEl.getBoundingClientRect();
+  const overSettings = settingsEl.style.display !== 'none'
+    && e.clientX >= sr.left && e.clientX <= sr.right
+    && e.clientY >= sr.top && e.clientY <= sr.bottom;
+  const wantIgnore = !(overHer || overCtx || overBar || overPick || overSettings);
+  if (wantIgnore !== ignoring) {
+    ignoring = wantIgnore;
+    ipcRenderer.send('set-ignore', ignoring);
+  }
+});
+
+
+
+// 遥控通道：监视本地指令文件 mao-cmd-*.txt（取最新）
+const fs = require('fs');
+let lastCmdFile = '';
+try { lastCmdFile = fs.readdirSync('.').filter(f => /^mao-cmd-\d+\.txt$/.test(f)).sort().pop() || ''; } catch(e) {}
+setInterval(() => {
+  try {
+    const files = fs.readdirSync('.').filter(f => /^mao-cmd-\d+\.txt$/.test(f)).sort();
+    const latest = files[files.length - 1];
+    if (latest && latest !== lastCmdFile) {
+      lastCmdFile = latest;
+      const raw = fs.readFileSync(latest, 'utf8').trim();
+      const cmd = raw.split('|')[0].trim();
+      if (cmd.startsWith('say:')) {
+        // Muse 台词（2026-12-29）：say:文本 或 say:happy:文本，情绪 happy/surprise/love
+        let rest = cmd.slice(4).trim(), mood = '';
+        const m = rest.match(/^(happy|surprise|love):([\s\S]*)$/);
+        if (m) { mood = m[1]; rest = m[2].trim(); }
+        if (rest.length > 200) rest = rest.slice(0, 200) + '……';
+        if (rest) {
+          const pool = MODELS[curKey].exp;
+          if (pool.length) {
+            if (mood === 'happy' || mood === 'love') happyExpression();
+            else if (mood === 'surprise') setExpression(pool[Math.min(3, pool.length - 1)]);
+            else randomExpression();
+          }
+          // 放歌时只出气泡不出声，不跟歌曲冲突
+          if (songAudio && !songAudio.paused) sayQuiet(rest, 8);
+          else say(rest, Math.min(14, 4 + rest.length * 0.15));
+        }
+      }
+      else if (cmd.startsWith('play:')) playSong(cmd.slice(5).trim());
+      else if (cmd === 'pause') { if (songAudio) songAudio.pause(); }
+      else if (cmd === 'resume') { if (songAudio) songAudio.play(); }
+      else if (cmd === 'stop') stopSong(true);
+      files.slice(0, -1).forEach(f => { try { fs.unlinkSync(f); } catch(e) {} });
+    }
+  } catch(e) {}
+}, 2000);
+
+</script>
+</body>
+</html>
